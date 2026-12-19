@@ -1,0 +1,75 @@
+name: Release Portable
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag（例如 v0.1.0，须不存在或会更新该 Release 的附件）"
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  windows-portable:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Determine version tag
+        id: meta
+        shell: pwsh
+        run: |
+          $tag = if ("${{ github.event_name }}" -eq "workflow_dispatch") {
+            "${{ inputs.tag }}".Trim()
+          } else {
+            "${{ github.ref_name }}"
+          }
+          if (-not $tag) { throw "Release tag cannot be empty" }
+          "tag=$tag" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          Write-Host "Building portable release for tag: $tag"
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.6.3
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: pnpm
+          cache-dependency-path: frontend/pnpm-lock.yaml
+
+      - name: Build frontend
+        working-directory: frontend
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm build
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Build Windows portable zip
+        run: python packaging/portable/build_portable.py --version "${{ steps.meta.outputs.tag }}"
+
+      - name: Upload to GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.meta.outputs.tag }}
+          name: "MathModelAgent ${{ steps.meta.outputs.tag }}"
+          generate_release_notes: true
+          files: |
+            dist-portable/MathModelAgent-windows-x64-*.zip
+            dist-portable/MathModelAgent-windows-x64-*.zip.sha256
+          body: |
+            ## Windows 绿色便携版（免安装、双击即用）
+
+            下载下方 `MathModelAgent-windows-x64-${{ steps.meta.outputs.tag }}.zip`，**完整解压**后双击 `Start.bat`，等待几秒即会自动在浏览器打开平台，无需安装 Python / Node.js / pnpm，无需在终端输入命令。
+
+            - 无需 API Key 即可学习 61 个课程单元、练习 183 道题、检索 157 条建模资料
+            - 使用 AI 答疑与方案生成时，在页面粘贴 DeepSeek / OpenAI 兼容 API Key 即可
+            - 本地数据保存在 `backend\data\`，升级时可复制该目录保留历史记录

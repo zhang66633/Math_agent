@@ -94,6 +94,12 @@
 
 ## 快速开始
 
+### 方式一：Windows 绿色便携版（推荐，免装环境）
+
+前往 [Releases 页面](https://github.com/zhang66633/Math_agent/releases) 下载 `MathModelAgent-windows-x64-*.zip`，**完整解压**后双击 `Start.bat`，等待几秒后浏览器会自动打开平台。无需安装 Python、Node.js 或 pnpm，也不用执行终端命令。
+
+### 方式二：从源码运行
+
 准备 **Python 3.11+**、**Node.js 22** 和 **pnpm 10**。后两项与[持续集成环境](./.github/workflows/ci.yml)一致。未安装 pnpm 时，可运行 `npm install -g pnpm@10`。
 
 ```bash
